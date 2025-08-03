@@ -1,0 +1,409 @@
+openapi: "3.1.0"
+info:
+  description: "This is a sample server Petstore server. You can find out more about Swagger at [http://swagger.io](http://swagger.io) or on [irc.freenode.net, #swagger](http://swagger.io/irc/). For this sample, you can use the api key `special-key` to test the authorization filters."
+  version: 1.0.7
+  title: Course App
+components:
+  securitySchemes:
+    BearerAuth: # Can be any name
+      type: http
+      scheme: bearer
+      bearerFormat: JWT # A hint for tools that the token is a JWT
+  schemas:
+    Users:
+      type: "object"
+      properties:
+        status:
+          type: "string"
+        data:
+          type: "object"
+          properties:
+            users:
+              type: "array"
+              items:
+                $ref: "#/components/schemas/User"
+    User:
+      type: "object"
+      properties:
+        # Each property needs a 'type' key. You cannot just put the type directly as a string value.
+        avatar:
+          type: "string"
+        _id:
+          type: "string"
+        firstName:
+          type: "string"
+        lastName:
+          type: "string"
+        email:
+          type: "string"
+        role:
+          type: "string"
+        password:
+          type: "string"
+        # Removed duplicate 'avatar' property.
+    Login:
+      type: "object" # Added missing 'type' for the Login schema itself
+      properties: # 'status' and 'data' are properties of Login, so they need to be under 'properties'
+        status:
+          type: "string" # Added missing 'type' for the status property
+        data:
+          type: "object"
+          properties:
+            accessToken:
+              type: "string"
+              example: "eyJhbGciOiJIUzI1NiIsInR5cCI6a;sldfk;asldkf9.eyJ1c2VySWQiOiI2ODg3NTYwMmZmNGJhOWZjN2U0MGNiNDIiLCJlbWFpbCI6Im1vaGFtbWVkMkBnbWFalskfdjlaskjdf.zx,cmv,iwicm9sZSI6IlVTRVIiLCJpYXQiOjE3NTM2OTk4NDUsImV4cCI6MTc1MzY5OTkwNX0.JrAVQ1y42klsdjflksajdf6Grjui_jHp2b1Rijhoet2MbPLyc"
+    CreateUser:
+      type: "object"
+      properties:
+        status:
+          type: "string" # 'status' should define its type, not its value. Use 'example' for values.
+          example: "success" # Use 'example' to show a sample value
+        data:
+          type: "object" # Added missing 'type' for the data object
+          properties:
+            user:
+              # When a property's value is entirely a reference to another schema,
+              # the $ref should be the direct value of the property.
+              $ref: "#/components/schemas/User" # Corrected the structure for the 'user' property
+            accessToken:
+              type: "string"
+    Courses:
+      type: "object"
+      properties:
+        status: 
+          type: "string"
+        data:
+          type: "object"
+          properties: 
+            courses:
+              type: "array"
+              items: 
+                $ref: "#/components/schemas/Course"
+    Course:
+      type: "object"
+      properties:
+        _id:
+          type: "string"
+        title: 
+          type: "string"
+        price: 
+          type: "number"
+          format: "float"
+    CreateCourse:
+      type: "object"
+      properties:
+        status:
+          type: "string"
+        data: 
+          type: "object"
+          properties: 
+            course: 
+                $ref: "#/components/schemas/Course"
+       
+    deleteResponse:
+      type: "object"
+      properties:
+        status:
+          type: "string"
+        data: 
+          type: "null"
+
+    updateResponse:
+      type: "object"
+      properties:
+        status:
+          type: "string"
+        data: 
+          type: "object"
+            
+    Error:
+      type: "object"
+      properties:
+        status: 
+          type: "string"
+          example: "error"
+        code:
+          type: "integer"
+          examples: [400, 401, 403, 409, 500]
+        data:
+          type: "object"
+          properties:
+            error:
+              oneOf:
+                - type: "string"
+                - type: "object"
+                - type: "array"
+
+paths:
+  /api/courses:
+    get:
+      tags:
+        - Courses
+      summary: List Courses
+      description: List the courses in the api
+      responses: 
+        200:
+            description: successfull operation
+            content:
+              application/json:
+                schema: # <- Correct indentation
+                  $ref: "#/components/schemas/Courses"
+              application/xml:
+                schema:
+                  $ref: '#/components/schemas/Courses'
+    post:
+      tags:
+        - Courses
+      security:
+        - BearerAuth: []
+      summary: create Course
+      description: create the course and determine the price
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: "string"
+                price:
+                  type: number
+                  format: "float"
+              required: 
+                - title
+                - price
+      responses: 
+        201:
+          description: Created Course successfully # Minor typo fixed: 'successfully'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateCourse"
+        400:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        401:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        403:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        409:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        500:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/courses/{id}:
+    parameters:
+    - name: "id"
+      in: "path"
+      description: "ID of the course to access"
+      required: true # This is correct and mandatory for path parameters
+      schema:
+        type: "string"
+        format: "uuid"
+    get:
+      tags:
+        - Courses
+      summary: "Get One Course"
+      responses:
+        200:
+          description: "find Course using id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        401:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        403:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        409:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        500:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      security:
+        - BearerAuth: []
+      tags:
+        - Courses
+      summary: delete the course
+      responses:
+        204:
+          description: deleted successfully 
+          content: 
+            application/json:
+              schema:
+                $ref: "#/components/schemas/deleteResponse"
+        401:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        403:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        409:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        500:
+          description: Bad Request, check the credintials you sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      security:
+        - BearerAuth: []
+      tags:
+        - Courses
+      summary: Update the course
+      description: Update specific fields of a course.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: "string"
+                price:
+                  type: number
+                  format: "float"
+      responses:
+        '200':
+          description: updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/updateResponse"
+        # ... other responses
+      
+      # CORRECT INDENTATION
+      deprecated: false
+      x-42c-no-authentication: false
+      x-42c-mtls: false
+      x-42c-sensitivity: 3
+      x-42c-weight-input: 80
+      x-42c-weight-output: 20
+      x-42c-weight-parameters: 50
+      x-42c-weight-requestBody: 50
+  /api/signup:
+    post:
+      tags:
+        - User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              type: object
+              properties:
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        201:
+          description: User Has been Created successfully
+          content:
+            application/json:
+              schema: 
+               $ref: "#/components/schemas/CreateUser"
+        500:
+          description: something wrong happened
+          content:
+            application/json:
+              schema: 
+               $ref: "#/components/schemas/Error"
+
+  /api/login:
+    post:
+      tags:
+        - User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        201:
+          description: User Has been Created successfully
+          content:
+            application/json:
+              schema: 
+               $ref: "#/components/schemas/Login"
+        500:
+          description: something wrong happened
+          content:
+            application/json:
+              schema: 
+               $ref: "#/components/schemas/Error"
+  /api/users:
+    get:
+      tags:
+        - User
+      responses:
+        '200':
+          description: Get All Users
+          content:
+            application/json:
+              schema: 
+                $ref: "#/components/schemas/Users" 
+
+
+                  
+
+      
+    
+      
